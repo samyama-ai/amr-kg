@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this knowledge graph, please cite it as below. DATASET_CARD.md's Citation section has details."
+title: "AMR Knowledge Graph (Paper 8 problem 6)"
+type: dataset
+authors:
+  - name: "Samyama"
+    website: "https://git.samyama.ai/Samyama.ai"
+repository-code: "https://git.samyama.ai/Samyama.ai/amr-kg"
+keywords:
+  - knowledge-graph
+  - samyama
+  - property-graph
+  - antimicrobial-resistance
+date-released: "2026-09-23"
