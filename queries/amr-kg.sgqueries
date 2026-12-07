@@ -1,0 +1,49 @@
+// @query 1. TRUST-03 Open-Licence & Multi-Entity Inventory | Verify 100% US Public Domain / CC0 / CC-BY-4.0 provenance with zero CARD or WHO NC-SA artifacts
+MATCH (n)
+RETURN labels(n) AS entity_label, n.license AS license, n.source AS source, count(n) AS nodes
+ORDER BY nodes DESC;
+
+// @query 2. NCBI AMRFinderPlus OEH Hierarchy Subtree Roll-Up | Roll up acquired resistance gene families across top-level AMRFamily divisions
+MATCH (top:AMRFamily)<-[:IS_A*1..4]-(sub:AMRFamily)<-[:BELONGS_TO_FAMILY]-(g:AMRGene)
+WHERE top.family_id IN ["AMR", "BETA-LACTAM", "AME", "STRESS", "VIRULENCE"]
+RETURN top.family_id AS hierarchy_branch, top.name AS branch_name, count(DISTINCT sub) AS sub_families, count(DISTINCT g) AS amr_gene_families, sum(g.allele_count) AS total_catalogued_alleles
+ORDER BY total_catalogued_alleles DESC;
+
+// @query 3. Carbapenemase Super-Families & Clinical Beta-Lactam Impact | Rank carbapenem-inactivating AMRGene families by NCBI allele diversity and exposed clinical antibiotics
+MATCH (g:AMRGene)-[:CONFERS_RESISTANCE_TO]->(d:Drug {antibiotic_class: "CARBAPENEM"})
+RETURN g.gene_family AS amr_gene_family, g.product_name AS enzyme_product, g.allele_count AS ncbi_alleles, collect(DISTINCT d.name) AS inactivated_carbapenems, g.primary_pmid AS reference_pmid
+ORDER BY ncbi_alleles DESC
+LIMIT 15;
+
+// @query 4. US CDC Urgent & Serious Threat Pathogens to MONDO Diseases | Connect bacterial threat taxa to chromosomal resistance mutations and infectious disease phenotypes
+MATCH (p:Pathogen)-[:CAUSES_DISEASE]->(dis:Disease)
+OPTIONAL MATCH (p)-[:HARBORS_MUTATION]->(m:AMRMutation)
+WHERE p.cdc_threat_level IN ["Urgent", "Serious"]
+RETURN p.name AS pathogen, p.cdc_threat_level AS cdc_threat_tier, p.gram_stain AS gram_type, dis.mondo_id AS mondo_id, dis.name AS clinical_syndrome, count(DISTINCT m) AS mutation_mechanisms, sum(m.variant_count) AS catalogued_point_variants
+ORDER BY catalogued_point_variants DESC;
+
+// @query 5. Clinical Antibiotics Most Compromised by Acquired Resistance Families | Rank ChEMBL-anchored clinical antibiotics by number of distinct NCBI resistance gene families and chromosomal mutation groups
+MATCH (d:Drug)<-[:CONFERS_RESISTANCE_TO]-(mech)
+RETURN d.name AS antibiotic, d.chembl_id AS chembl_id, d.antibiotic_class AS drug_class, count(DISTINCT mech) AS resistance_mechanisms
+ORDER BY resistance_mechanisms DESC
+LIMIT 15;
+
+// @query 6. Cross-National Invasive Carbapenem & Fluoroquinolone Resistance Burden | Compare Klebsiella pneumoniae resistance rates across Europe (ECDC), India (ICMR), US (CDC), UK, and Australia
+MATCH (c:Country)-[:HAS_AMR_SURVEILLANCE]->(s:AMRSurveillanceMetric)-[:MONITORS_PATHOGEN]->(p:Pathogen {taxgroup: "Klebsiella_pneumoniae"})
+RETURN c.iso_code AS iso3, c.name AS country, s.carbapenem_resistance_pct AS carbapenem_res_pct, s.fluoroquinolone_resistance_pct AS fq_res_pct, s.source AS registry
+ORDER BY carbapenem_res_pct DESC;
+
+// @query 7. Multidrug-Resistant Chromosomal Point-Mutation Hotspots | Identify target proteins carrying mutations conferring simultaneous resistance across >= 3 clinical drugs
+MATCH (p:Pathogen)-[:HARBORS_MUTATION]->(m:AMRMutation)-[:CONFERS_RESISTANCE_TO]->(d:Drug)
+WITH p.name AS pathogen, m.target_gene AS target_protein, m.variant_count AS variants, count(DISTINCT d) AS affected_drugs, collect(DISTINCT d.name) AS drugs
+WHERE affected_drugs >= 3
+RETURN pathogen, target_protein, variants, affected_drugs, drugs
+ORDER BY affected_drugs DESC, variants DESC
+LIMIT 15;
+
+// @query 8. Reserve Last-Line Antibiotics (Lowest Acquired Gene-Family Escape) | Identify clinical antibiotics facing the fewest distinct acquired AMRGene families in NCBI AMRFinderPlus
+MATCH (d:Drug)
+OPTIONAL MATCH (g:AMRGene)-[:CONFERS_RESISTANCE_TO]->(d)
+RETURN d.name AS reserve_candidate, d.chembl_id AS chembl_id, d.antibiotic_class AS drug_class, count(DISTINCT g) AS acquired_resistance_families
+ORDER BY acquired_resistance_families ASC, reserve_candidate ASC
+LIMIT 12;

@@ -1,22 +1,30 @@
-# AMR Knowledge Graph (Paper 8 problem 6)
+# Antimicrobial Resistance Knowledge Graph (`amr-kg`)
 
-Antimicrobial-resistance KG. Used for the antibiotic-regimen-selection
-optimization in samyama-research paper 8 (problem 6).
+One-Health antimicrobial resistance knowledge graph built on [Samyama Graph](https://github.com/samyama-ai/samyama-graph) from **100% redistributable US Federal Public Domain, `CC0-1.0`, and `CC-BY-4.0` sources** (`NCBI AMRFinderPlus 2026-10-29.1`, `US CDC AR Threats`, `PubChem`/`UniChem`, `MONDO`, and `ECDC`/`CDC`/`ICMR` surveillance).
 
-## Data sources & licenses
+> **Licence Hygiene (`TRUST-03`):** Legacy academic-only **CARD** archives and non-commercial/share-alike **WHO `CC BY-NC-SA 3.0 IGO`** lists are **100% excluded** from `data/snapshots/amr-kg.sgsnap`. See [`DATA-LICENSES.md`](DATA-LICENSES.md).
 
-| Source | Location | License | Redistributable |
-|---|---|---|---|
-| **CARD** (Comprehensive Antibiotic Resistance Database) | `data/card-data.tar.bz2` (4.6 MB) | McMaster academic; **commercial use requires written permission** | **NO** — gitignored. Use locally only. |
-| (planned) NCBI Pathogen Detection | TBD | Public domain | yes |
-| (planned) WHO priority pathogen list | TBD | WHO (open) | yes |
+## Graph Scale & Schema (`v1.0.0`)
+- **`4,646` nodes · `11,288` edges** across 8 labels (`AMRFamily`, `AMRGene`, `AMRMutation`, `AntibioticClass`, `Drug`, `Pathogen`, `Disease`, `Country`, `AMRSurveillanceMetric`).
+- **OEH Hierarchy:** `(:AMRFamily)-[:IS_A]->(:AMRFamily)` over NCBI AMRFinderPlus's protein-family taxonomy (`ReferenceGeneHierarchy.txt`).
+- **Cross-KG Federation Anchors:** `Drug.chembl_id` (`UniChem` `CC0`), `Disease.mondo_id` (`MONDO`), and `Country.iso_code` (`ISO-3166-1`).
 
-Per CARD's download README, Samyama (for-profit) cannot redistribute CARD
-content. The optimization spec.json published in samyama-research must
-either (a) be derived stats only or (b) come from a permissive source.
+```mermaid
+flowchart LR
+    Country["(:Country)<br/>iso_code"] -- "HAS_AMR_SURVEILLANCE" --> Surv["(:AMRSurveillanceMetric)<br/>Carbapenem & FQ %"]
+    Surv -- "MONITORS_PATHOGEN" --> Path["(:Pathogen)<br/>CDC Urgent/Serious Threat"]
+    Path -- "CAUSES_DISEASE" --> Dis["(:Disease)<br/>mondo_id"]
+    Path -- "CARRIES_AMR_GENE" --> Gene["(:AMRGene)<br/>NCBI AMRFinderPlus"]
+    Path -- "HARBORS_MUTATION" --> Mut["(:AMRMutation)<br/>AMRProt-mutation"]
+    Gene -- "BELONGS_TO_FAMILY" --> Fam["(:AMRFamily)<br/>IS_A (OEH)"]
+    Fam -- "IS_A" --> Fam
+    Gene -- "CONFERS_RESISTANCE_TO" --> Drug["(:Drug)<br/>38 Antibiotics · chembl_id"]
+    Mut -- "CONFERS_RESISTANCE_TO" --> Drug
+    Drug -- "IN_ANTIBIOTIC_CLASS" --> Cls["(:AntibioticClass)"]
+```
 
-## Files (local only)
-- `data/card-data.tar.bz2` — original CARD bundle
-- `data/aro_categories_index.tsv` — 6,403 ARGs × (Drug Class, Resistance Mechanism)
-- `data/shortname_antibiotics.tsv` — 78 antibiotics
-- `data/shortname_pathogens.tsv` — 97 pathogens
+## Quick Start
+
+```bash
+python3 scripts/validate_kg.py
+```

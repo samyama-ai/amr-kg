@@ -1,3 +1,13 @@
-# CARD data is academic license — not redistributable by Samyama (for-profit).
-# Cite results derived from it, but do not commit the raw data.
-data/
+# Ignore all data/* by default (keeps legacy non-redistributable CARD extracts untracked)
+data/*
+!data/raw_ncbi/
+data/raw_ncbi/*
+!data/raw_ncbi/manifest_sha256.json
+!data/snapshots/
+data/snapshots/*
+!data/snapshots/amr-kg.sgsnap
+
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
